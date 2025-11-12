@@ -1,0 +1,25 @@
+{
+  "name": "疫苗智能推荐系统",
+  "short_name": "疫苗推荐",
+  "description": "根据实际接种时间，智能推荐下一针疫苗的最佳接种日期",
+  "start_url": "./vaccine_recommender.html",
+  "display": "standalone",
+  "background_color": "#667eea",
+  "theme_color": "#667eea",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

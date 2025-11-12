@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>疫苗智能推荐系统</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="根据实际接种时间，智能推荐下一针疫苗的最佳接种日期">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- iOS Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="疫苗推荐">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .vaccine-record {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .vaccine-record h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .vaccine-record .info {
+            color: #666;
+            font-size: 0.9em;
+            margin: 5px 0;
+        }
+
+        .recommendation {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .recommendation h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .recommendation-item {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .recommendation-item strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+
+        .date-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+
+        .rules-info {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .rules-info h4 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .rules-info ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .rules-info li {
+            padding: 8px 0;
+            border-bottom: 1px solid #bbdefb;
+        }
+
+        .rules-info li:last-child {
+            border-bottom: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .export-btn {
+            background: #4caf50;
+            margin-top: 10px;
+        }
+
+        .export-btn:hover {
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💉 疫苗智能推荐系统</h1>
+            <p>根据实际接种时间，智能推荐下一针疫苗的最佳接种日期</p>
+        </div>
+
+        <div class="content">
+            <!-- 输入区域 -->
+            <div class="section">
+                <h2 class="section-title">👶 宝宝信息</h2>
+                <div class="form-group">
+                    <label for="birthDate">出生日期：</label>
+                    <input type="date" id="birthDate" onchange="saveBirthDate()">
+                    <small style="color: #666; display: block; margin-top: 5px;">用于准确计算年龄相关的疫苗推荐</small>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">📝 记录疫苗接种</h2>
+                <div class="form-group">
+                    <label for="vaccineType">疫苗类型：</label>
+                    <select id="vaccineType">
+                        <option value="">请选择疫苗类型</option>
+                        <optgroup label="一类苗（免费）">
+                            <option value="hepatitis_b_1">乙肝疫苗 第1剂</option>
+                            <option value="hepatitis_b_2">乙肝疫苗 第2剂</option>
+                            <option value="hepatitis_b_3">乙肝疫苗 第3剂</option>
+                            <option value="bcg">卡介苗</option>
+                            <option value="ipv_1">脊灰灭活疫苗(IPV) 第1剂</option>
+                            <option value="ipv_2">脊灰灭活疫苗(IPV) 第2剂</option>
+                            <option value="bopv_1">二价脊灰减毒活疫苗(bOPV) 第1剂</option>
+                            <option value="bopv_2">二价脊灰减毒活疫苗(bOPV) 第2剂</option>
+                            <option value="dtap_1">无细胞百白破疫苗 第1剂</option>
+                            <option value="dtap_2">无细胞百白破疫苗 第2剂</option>
+                            <option value="dtap_3">无细胞百白破疫苗 第3剂</option>
+                            <option value="dtap_booster">无细胞百白破疫苗 加强针</option>
+                            <option value="dt_6y">白破疫苗(DT) 6周岁</option>
+                            <option value="mmr_1">麻腮风疫苗 第1剂</option>
+                            <option value="mmr_2">麻腮风疫苗 第2剂</option>
+                            <option value="je_1">乙脑减毒活疫苗 第1剂</option>
+                            <option value="je_2">乙脑减毒活疫苗 第2剂</option>
+                            <option value="men_a_1">A群流脑多糖疫苗 第1剂</option>
+                            <option value="men_a_2">A群流脑多糖疫苗 第2剂</option>
+                            <option value="men_ac_1">A+C群流脑多糖疫苗 第1剂</option>
+                            <option value="men_ac_2">A+C群流脑多糖疫苗 第2剂</option>
+                            <option value="hepa">甲肝减毒活疫苗</option>
+                        </optgroup>
+                        <optgroup label="二类苗（自费）">
+                            <option value="pentavalent_1">五联疫苗 第1剂</option>
+                            <option value="pentavalent_2">五联疫苗 第2剂</option>
+                            <option value="pentavalent_3">五联疫苗 第3剂</option>
+                            <option value="pentavalent_booster">五联疫苗 加强针</option>
+                            <option value="quadrivalent_1">四联疫苗 第1剂</option>
+                            <option value="quadrivalent_2">四联疫苗 第2剂</option>
+                            <option value="quadrivalent_3">四联疫苗 第3剂</option>
+                            <option value="quadrivalent_booster">四联疫苗 加强针</option>
+                            <option value="pneumococcal_1">13价肺炎疫苗 第1剂</option>
+                            <option value="pneumococcal_2">13价肺炎疫苗 第2剂</option>
+                            <option value="pneumococcal_3">13价肺炎疫苗 第3剂</option>
+                            <option value="pneumococcal_booster">13价肺炎疫苗 加强针</option>
+                            <option value="hib_1">Hib疫苗 第1剂</option>
+                            <option value="hib_2">Hib疫苗 第2剂</option>
+                            <option value="hib_3">Hib疫苗 第3剂</option>
+                            <option value="hib_booster">Hib疫苗 加强针</option>
+                            <option value="rotavirus_1">轮状疫苗 第1剂</option>
+                            <option value="rotavirus_2">轮状疫苗 第2剂</option>
+                            <option value="rotavirus_3">轮状疫苗 第3剂</option>
+                            <option value="ev71_1">手足口疫苗(EV71) 第1剂</option>
+                            <option value="ev71_2">手足口疫苗(EV71) 第2剂</option>
+                            <option value="varicella_1">水痘疫苗 第1剂</option>
+                            <option value="varicella_2">水痘疫苗 第2剂</option>
+                            <option value="flu">流感疫苗</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="vaccineDate">实际接种日期：</label>
+                    <input type="date" id="vaccineDate">
+                </div>
+                <button class="btn" onclick="addVaccineRecord()">➕ 添加记录</button>
+            </div>
+
+            <!-- 已记录疫苗 -->
+            <div class="section">
+                <h2 class="section-title">📋 已接种疫苗记录</h2>
+                <div id="vaccineRecords" class="empty-state">
+                    暂无记录，请添加疫苗接种记录
+                </div>
+            </div>
+
+            <!-- 推荐结果 -->
+            <div class="section" id="recommendationSection" style="display: none;">
+                <h2 class="section-title">🎯 智能推荐（下一针）</h2>
+                <div id="recommendations"></div>
+                <button class="btn export-btn" onclick="exportToCalendar()">📅 导出推荐到日历</button>
+            </div>
+
+            <!-- 完整接种计划 -->
+            <div class="section">
+                <h2 class="section-title">📋 完整疫苗接种计划</h2>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: inline-block; margin-right: 20px;">
+                        <input type="radio" name="planType" value="type1" checked onchange="updateVaccinePlan()">
+                        <span style="margin-left: 5px;">类型一：一类疫苗为主</span>
+                    </label>
+                    <label style="display: inline-block;">
+                        <input type="radio" name="planType" value="type2" onchange="updateVaccinePlan()">
+                        <span style="margin-left: 5px;">类型二：二类疫苗为主</span>
+                    </label>
+                </div>
+                <div id="vaccinePlan"></div>
+                <button class="btn export-btn" onclick="exportPlanToCalendar()" style="margin-top: 20px;">📅 导出完整计划到日历</button>
+            </div>
+
+            <!-- 疫苗规则说明 -->
+            <div class="section">
+                <h2 class="section-title">📖 疫苗接种规则</h2>
+                <div class="rules-info">
+                    <h4>核心规则：</h4>
+                    <ul>
+                        <li>✅ 所有疫苗必须在<strong>周二</strong>接种</li>
+                        <li>✅ 同种疫苗剂次间隔必须<strong>大于28天</strong>（至少29天）</li>
+                        <li>✅ <strong>一类苗（免费）</strong>：国家免费提供，必须接种</li>
+                        <li>✅ <strong>二类苗（自费）</strong>：自愿自费接种</li>
+                    </ul>
+                    
+                    <h4 style="margin-top: 20px; color: #1976d2;">重要替代关系：</h4>
+                    <ul>
+                        <li>🔄 <strong>五联疫苗</strong>可替代：百白破疫苗、脊灰疫苗、Hib疫苗的相应剂次</li>
+                        <li>🔄 <strong>四联疫苗</strong>可替代：百白破疫苗、Hib疫苗（但不能替代脊灰疫苗）</li>
+                        <li>⚠️ 接种五联或四联后，系统会自动标记被替代的疫苗为"已覆盖"，不再推荐</li>
+                        <li>⚠️ 如果选择接种四联疫苗，仍需按程序单独接种脊灰疫苗</li>
+                    </ul>
+                    
+                    <h4 style="margin-top: 20px; color: #1976d2;">一类苗接种程序：</h4>
+                    <ul>
+                        <li>乙肝疫苗：出生24小时内、1月龄、6月龄</li>
+                        <li>卡介苗：出生时</li>
+                        <li>脊灰疫苗：2、3月龄(IPV)，4月龄、4周岁(bOPV)</li>
+                        <li>百白破疫苗：3、4、5月龄，18月龄加强，6周岁白破疫苗</li>
+                        <li>麻腮风疫苗：8月龄、18-24月龄</li>
+                        <li>乙脑疫苗：8月龄、2周岁</li>
+                        <li>流脑疫苗：6-18月龄(A群)，3周岁、6周岁(A+C群)</li>
+                        <li>甲肝疫苗：18月龄</li>
+                    </ul>
+                    
+                    <h4 style="margin-top: 20px; color: #1976d2;">二类苗接种程序：</h4>
+                    <ul>
+                        <li>五联疫苗：2、3、4月龄，18月龄加强</li>
+                        <li>四联疫苗：2、3、4月龄，18月龄加强</li>
+                        <li>13价肺炎疫苗：6周龄起，2、4、6月龄基础，12-15月龄加强</li>
+                        <li>轮状疫苗：6周龄起，根据品种不同程序不同</li>
+                        <li>手足口疫苗：6月龄起，共2剂，间隔≥28天</li>
+                        <li>水痘疫苗：12月龄、4周岁</li>
+                        <li>流感疫苗：6月龄以上，每年接种</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 疫苗规则数据库（完整版，包含一类苗、二类苗和替代关系）
+        const vaccineRules = {
+            // ========== 一类苗（免费） ==========
+            
+            // 乙肝疫苗 (HepB) - 一类苗
+            hepatitis_b_1: {
+                name: '乙肝疫苗 第1剂',
+                category: '一类苗',
+                type: 'hepatitis_b',
+                next: ['hepatitis_b_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 0, // 出生24小时内
+                ageUnit: 'days',
+                replaces: [],
+                replacedBy: []
+            },
+            hepatitis_b_2: {
+                name: '乙肝疫苗 第2剂',
+                category: '一类苗',
+                type: 'hepatitis_b',
+                next: ['hepatitis_b_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 1, // 1月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            hepatitis_b_3: {
+                name: '乙肝疫苗 第3剂',
+                category: '一类苗',
+                type: 'hepatitis_b',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 6, // 6月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 卡介苗 (BCG) - 一类苗
+            bcg: {
+                name: '卡介苗',
+                category: '一类苗',
+                type: 'bcg',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 0, // 出生时
+                ageUnit: 'days',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 脊髓灰质炎疫苗 - 一类苗
+            ipv_1: {
+                name: '脊灰灭活疫苗(IPV) 第1剂',
+                category: '一类苗',
+                type: 'polio',
+                next: ['ipv_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 2, // 2月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_1', 'pentavalent_2'] // 可被五联疫苗替代
+            },
+            ipv_2: {
+                name: '脊灰灭活疫苗(IPV) 第2剂',
+                category: '一类苗',
+                type: 'polio',
+                next: ['bopv_1'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 3, // 3月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_2', 'pentavalent_3'] // 可被五联疫苗替代
+            },
+            bopv_1: {
+                name: '二价脊灰减毒活疫苗(bOPV) 第1剂',
+                category: '一类苗',
+                type: 'polio',
+                next: ['bopv_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 4, // 4月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_3'] // 可被五联疫苗替代
+            },
+            bopv_2: {
+                name: '二价脊灰减毒活疫苗(bOPV) 第2剂',
+                category: '一类苗',
+                type: 'polio',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 48, // 4周岁
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: [] // 4周岁时五联已完成，不再替代
+            },
+            
+            // 无细胞百白破疫苗 (DTaP) - 一类苗
+            dtap_1: {
+                name: '无细胞百白破疫苗 第1剂',
+                category: '一类苗',
+                type: 'dtap',
+                next: ['dtap_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 3, // 3月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_1', 'quadrivalent_1'] // 可被五联或四联替代
+            },
+            dtap_2: {
+                name: '无细胞百白破疫苗 第2剂',
+                category: '一类苗',
+                type: 'dtap',
+                next: ['dtap_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 4, // 4月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_2', 'quadrivalent_2']
+            },
+            dtap_3: {
+                name: '无细胞百白破疫苗 第3剂',
+                category: '一类苗',
+                type: 'dtap',
+                next: ['dtap_booster'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 5, // 5月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_3', 'quadrivalent_3']
+            },
+            dtap_booster: {
+                name: '无细胞百白破疫苗 加强针',
+                category: '一类苗',
+                type: 'dtap',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 18, // 18月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_booster', 'quadrivalent_booster']
+            },
+            dt_6y: {
+                name: '白破疫苗(DT)',
+                category: '一类苗',
+                type: 'dtap',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 72, // 6周岁
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 麻腮风疫苗 (MMR) - 一类苗
+            mmr_1: {
+                name: '麻腮风疫苗 第1剂',
+                category: '一类苗',
+                type: 'mmr',
+                next: ['mmr_2'],
+                minInterval: null,
+                maxAge: null,
+                minAge: 8, // 8月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            mmr_2: {
+                name: '麻腮风疫苗 第2剂',
+                category: '一类苗',
+                type: 'mmr',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 18, // 18-24月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 乙脑减毒活疫苗 (JE-L) - 一类苗
+            je_1: {
+                name: '乙脑减毒活疫苗 第1剂',
+                category: '一类苗',
+                type: 'je',
+                next: ['je_2'],
+                minInterval: null,
+                maxAge: null,
+                minAge: 8, // 8月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            je_2: {
+                name: '乙脑减毒活疫苗 第2剂',
+                category: '一类苗',
+                type: 'je',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 24, // 2周岁
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // A群流脑多糖疫苗 - 一类苗
+            men_a_1: {
+                name: 'A群流脑多糖疫苗 第1剂',
+                category: '一类苗',
+                type: 'meningitis_a',
+                next: ['men_a_2'],
+                minInterval: 90, // 间隔3个月
+                maxAge: null,
+                minAge: 6, // 6月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            men_a_2: {
+                name: 'A群流脑多糖疫苗 第2剂',
+                category: '一类苗',
+                type: 'meningitis_a',
+                next: [],
+                minInterval: 90,
+                maxAge: 18, // 18月龄前
+                minAge: null,
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // A+C群流脑多糖疫苗 - 一类苗
+            men_ac_1: {
+                name: 'A+C群流脑多糖疫苗 第1剂',
+                category: '一类苗',
+                type: 'meningitis_ac',
+                next: ['men_ac_2'],
+                minInterval: null,
+                maxAge: null,
+                minAge: 36, // 3周岁
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            men_ac_2: {
+                name: 'A+C群流脑多糖疫苗 第2剂',
+                category: '一类苗',
+                type: 'meningitis_ac',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 72, // 6周岁
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 甲肝减毒活疫苗 (HepA-L) - 一类苗
+            hepa: {
+                name: '甲肝减毒活疫苗',
+                category: '一类苗',
+                type: 'hepa',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 18, // 18月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // ========== 二类苗（自费） ==========
+            
+            // 五联疫苗 (DTaP-IPV/Hib) - 二类苗
+            pentavalent_1: {
+                name: '五联疫苗 第1剂',
+                category: '二类苗',
+                type: 'pentavalent',
+                next: ['pentavalent_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 2, // 2月龄
+                ageUnit: 'months',
+                replaces: ['dtap_1', 'ipv_1', 'hib_1'], // 替代百白破、脊灰、Hib
+                replacedBy: []
+            },
+            pentavalent_2: {
+                name: '五联疫苗 第2剂',
+                category: '二类苗',
+                type: 'pentavalent',
+                next: ['pentavalent_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 3, // 3月龄
+                ageUnit: 'months',
+                replaces: ['dtap_2', 'ipv_2', 'hib_2'],
+                replacedBy: []
+            },
+            pentavalent_3: {
+                name: '五联疫苗 第3剂',
+                category: '二类苗',
+                type: 'pentavalent',
+                next: ['pentavalent_booster'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 4, // 4月龄
+                ageUnit: 'months',
+                replaces: ['dtap_3', 'bopv_1', 'hib_3'],
+                replacedBy: []
+            },
+            pentavalent_booster: {
+                name: '五联疫苗 加强针',
+                category: '二类苗',
+                type: 'pentavalent',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 18, // 18月龄
+                ageUnit: 'months',
+                replaces: ['dtap_booster', 'hib_booster'],
+                replacedBy: []
+            },
+            
+            // 四联疫苗 (DTaP-Hib) - 二类苗
+            quadrivalent_1: {
+                name: '四联疫苗 第1剂',
+                category: '二类苗',
+                type: 'quadrivalent',
+                next: ['quadrivalent_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 2, // 2月龄
+                ageUnit: 'months',
+                replaces: ['dtap_1', 'hib_1'], // 替代百白破、Hib，但不能替代脊灰
+                replacedBy: []
+            },
+            quadrivalent_2: {
+                name: '四联疫苗 第2剂',
+                category: '二类苗',
+                type: 'quadrivalent',
+                next: ['quadrivalent_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 3, // 3月龄
+                ageUnit: 'months',
+                replaces: ['dtap_2', 'hib_2'],
+                replacedBy: []
+            },
+            quadrivalent_3: {
+                name: '四联疫苗 第3剂',
+                category: '二类苗',
+                type: 'quadrivalent',
+                next: ['quadrivalent_booster'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 4, // 4月龄
+                ageUnit: 'months',
+                replaces: ['dtap_3', 'hib_3'],
+                replacedBy: []
+            },
+            quadrivalent_booster: {
+                name: '四联疫苗 加强针',
+                category: '二类苗',
+                type: 'quadrivalent',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 18, // 18月龄
+                ageUnit: 'months',
+                replaces: ['dtap_booster', 'hib_booster'],
+                replacedBy: []
+            },
+            
+            // 13价肺炎球菌结合疫苗 - 二类苗
+            pneumococcal_1: {
+                name: '13价肺炎疫苗 第1剂',
+                category: '二类苗',
+                type: 'pneumococcal',
+                next: ['pneumococcal_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 1.5, // 6周龄（1.5月龄）
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            pneumococcal_2: {
+                name: '13价肺炎疫苗 第2剂',
+                category: '二类苗',
+                type: 'pneumococcal',
+                next: ['pneumococcal_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 4, // 4月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            pneumococcal_3: {
+                name: '13价肺炎疫苗 第3剂',
+                category: '二类苗',
+                type: 'pneumococcal',
+                next: ['pneumococcal_booster'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 6, // 6月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            pneumococcal_booster: {
+                name: '13价肺炎疫苗 加强针',
+                category: '二类苗',
+                type: 'pneumococcal',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 12, // 12-15月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // b型流感嗜血杆菌疫苗 (Hib) - 二类苗
+            hib_1: {
+                name: 'Hib疫苗 第1剂',
+                category: '二类苗',
+                type: 'hib',
+                next: ['hib_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 2, // 2月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_1', 'quadrivalent_1'] // 可被五联或四联替代
+            },
+            hib_2: {
+                name: 'Hib疫苗 第2剂',
+                category: '二类苗',
+                type: 'hib',
+                next: ['hib_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 3, // 3月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_2', 'quadrivalent_2']
+            },
+            hib_3: {
+                name: 'Hib疫苗 第3剂',
+                category: '二类苗',
+                type: 'hib',
+                next: ['hib_booster'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 4, // 4月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_3', 'quadrivalent_3']
+            },
+            hib_booster: {
+                name: 'Hib疫苗 加强针',
+                category: '二类苗',
+                type: 'hib',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 18, // 18月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: ['pentavalent_booster', 'quadrivalent_booster']
+            },
+            
+            // 轮状病毒疫苗 - 二类苗
+            rotavirus_1: {
+                name: '轮状疫苗 第1剂',
+                category: '二类苗',
+                type: 'rotavirus',
+                next: ['rotavirus_2'],
+                minInterval: 28,
+                maxAge: 12, // 周龄
+                minAge: 6,  // 6周龄
+                ageUnit: 'weeks',
+                replaces: [],
+                replacedBy: []
+            },
+            rotavirus_2: {
+                name: '轮状疫苗 第2剂',
+                category: '二类苗',
+                type: 'rotavirus',
+                next: ['rotavirus_3'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: null,
+                replaces: [],
+                replacedBy: []
+            },
+            rotavirus_3: {
+                name: '轮状疫苗 第3剂',
+                category: '二类苗',
+                type: 'rotavirus',
+                next: [],
+                minInterval: 28,
+                maxAge: null,
+                minAge: null,
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // EV71疫苗 (手足口病疫苗) - 二类苗
+            ev71_1: {
+                name: '手足口疫苗(EV71) 第1剂',
+                category: '二类苗',
+                type: 'ev71',
+                next: ['ev71_2'],
+                minInterval: 28,
+                maxAge: null,
+                minAge: 6, // 6月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            ev71_2: {
+                name: '手足口疫苗(EV71) 第2剂',
+                category: '二类苗',
+                type: 'ev71',
+                next: [],
+                minInterval: 28,
+                maxAge: null,
+                minAge: null,
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 水痘疫苗 - 二类苗
+            varicella_1: {
+                name: '水痘疫苗 第1剂',
+                category: '二类苗',
+                type: 'varicella',
+                next: ['varicella_2'],
+                minInterval: null,
+                maxAge: null,
+                minAge: 12, // 12月龄
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            varicella_2: {
+                name: '水痘疫苗 第2剂',
+                category: '二类苗',
+                type: 'varicella',
+                next: [],
+                minInterval: null,
+                maxAge: null,
+                minAge: 48, // 4周岁
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            },
+            
+            // 流感疫苗 - 二类苗
+            flu: {
+                name: '流感疫苗',
+                category: '二类苗',
+                type: 'flu',
+                next: ['flu'], // 每年需要接种
+                minInterval: 365, // 1年
+                maxAge: null,
+                minAge: 6, // 6月龄以上
+                ageUnit: 'months',
+                replaces: [],
+                replacedBy: []
+            }
+        };
+
+        // 存储疫苗接种记录
+        let vaccineRecords = JSON.parse(localStorage.getItem('vaccineRecords') || '[]');
+        
+        // 存储当前推荐列表（用于导出）
+        let currentRecommendations = [];
+        
+        // 存储当前完整计划（用于导出）
+        let currentVaccinePlan = [];
+
+        // 初始化显示
+        function init() {
+            // 加载出生日期
+            const savedBirthDate = localStorage.getItem('birthDate');
+            if (savedBirthDate) {
+                document.getElementById('birthDate').value = savedBirthDate;
+            }
+            updateVaccineDropdown();
+            displayRecords();
+            calculateRecommendations();
+            updateVaccinePlan();
+        }
+
+        // 更新疫苗下拉菜单（排除被替代的疫苗）
+        function updateVaccineDropdown() {
+            const dropdown = document.getElementById('vaccineType');
+            const replacedVaccines = new Set();
+            
+            // 找出所有被替代的疫苗
+            vaccineRecords.forEach(record => {
+                const rule = vaccineRules[record.type];
+                if (rule.replaces) {
+                    rule.replaces.forEach(replacedType => {
+                        replacedVaccines.add(replacedType);
+                    });
+                }
+            });
+            
+            // 更新下拉菜单选项
+            const options = dropdown.querySelectorAll('option');
+            options.forEach(option => {
+                const vaccineType = option.value;
+                if (vaccineType && replacedVaccines.has(vaccineType)) {
+                    // 禁用被替代的疫苗选项
+                    option.disabled = true;
+                    option.style.color = '#999';
+                    if (!option.textContent.includes('（已被替代）')) {
+                        option.textContent += ' （已被替代）';
+                    }
+                } else if (vaccineType) {
+                    // 恢复未被替代的疫苗选项
+                    option.disabled = false;
+                    option.style.color = '';
+                    option.textContent = option.textContent.replace(' （已被替代）', '');
+                }
+            });
+        }
+
+        // 保存出生日期
+        function saveBirthDate() {
+            const birthDate = document.getElementById('birthDate').value;
+            if (birthDate) {
+                localStorage.setItem('birthDate', birthDate);
+                calculateRecommendations();
+                updateVaccinePlan();
+            }
+        }
+
+        // 添加疫苗记录
+        function addVaccineRecord() {
+            const type = document.getElementById('vaccineType').value;
+            const date = document.getElementById('vaccineDate').value;
+
+            if (!type || !date) {
+                alert('请填写完整的疫苗信息！');
+                return;
+            }
+
+            const rule = vaccineRules[type];
+            const record = {
+                id: Date.now(),
+                type: type,
+                name: rule.name,
+                category: rule.category,
+                date: date,
+                timestamp: new Date(date).getTime(),
+                replaces: rule.replaces || [] // 记录该疫苗替代的疫苗
+            };
+
+            vaccineRecords.push(record);
+            vaccineRecords.sort((a, b) => a.timestamp - b.timestamp);
+            
+            localStorage.setItem('vaccineRecords', JSON.stringify(vaccineRecords));
+            
+            document.getElementById('vaccineType').value = '';
+            document.getElementById('vaccineDate').value = '';
+            
+            updateVaccineDropdown();
+            displayRecords();
+            calculateRecommendations();
+            updateVaccinePlan();
+        }
+
+        // 显示记录
+        function displayRecords() {
+            const container = document.getElementById('vaccineRecords');
+            
+            if (vaccineRecords.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无记录，请添加疫苗接种记录</div>';
+                return;
+            }
+
+            container.innerHTML = vaccineRecords.map(record => {
+                const rule = vaccineRules[record.type];
+                const categoryBadge = record.category === '一类苗' 
+                    ? '<span style="background: #4caf50; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 10px;">一类苗（免费）</span>'
+                    : '<span style="background: #ff9800; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 10px;">二类苗（自费）</span>';
+                
+                let replacesInfo = '';
+                if (rule.replaces && rule.replaces.length > 0) {
+                    const replacedNames = rule.replaces.map(t => vaccineRules[t].name).join('、');
+                    replacesInfo = `<div class="info" style="color: #2196f3; margin-top: 5px;">✅ 已替代：${replacedNames}</div>`;
+                }
+                
+                return `
+                <div class="vaccine-record">
+                    <h3>${record.name}${categoryBadge}</h3>
+                    <div class="info">📅 接种日期：${formatDate(record.date)}</div>
+                    ${replacesInfo}
+                    <button onclick="deleteRecord(${record.id})" style="margin-top: 10px; padding: 5px 10px; background: #f44336; color: white; border: none; border-radius: 5px; cursor: pointer;">删除</button>
+                </div>
+            `;
+            }).join('');
+        }
+
+        // 删除记录
+        function deleteRecord(id) {
+            if (confirm('确定要删除这条记录吗？')) {
+                vaccineRecords = vaccineRecords.filter(r => r.id !== id);
+                localStorage.setItem('vaccineRecords', JSON.stringify(vaccineRecords));
+                updateVaccineDropdown();
+                displayRecords();
+                calculateRecommendations();
+                updateVaccinePlan();
+            }
+        }
+
+        // 检查疫苗是否已被替代
+        function isVaccineReplaced(vaccineType) {
+            // 检查是否有已接种的疫苗替代了该疫苗
+            for (let record of vaccineRecords) {
+                const rule = vaccineRules[record.type];
+                if (rule.replaces && rule.replaces.includes(vaccineType)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 计算推荐日期
+        function calculateRecommendations() {
+            if (vaccineRecords.length === 0) {
+                document.getElementById('recommendationSection').style.display = 'none';
+                return;
+            }
+
+            const recommendations = [];
+            const latestRecords = {};
+            const replacedVaccines = new Set(); // 记录所有已被替代的疫苗类型
+
+            // 找出每种疫苗的最新记录，并标记被替代的疫苗
+            vaccineRecords.forEach(record => {
+                if (!latestRecords[record.type] || record.timestamp > latestRecords[record.type].timestamp) {
+                    latestRecords[record.type] = record;
+                }
+                
+                // 标记该疫苗替代的所有疫苗
+                const rule = vaccineRules[record.type];
+                if (rule.replaces) {
+                    rule.replaces.forEach(replacedType => {
+                        replacedVaccines.add(replacedType);
+                    });
+                }
+            });
+
+            // 为每种疫苗计算下一针推荐
+            Object.values(latestRecords).forEach(record => {
+                const rule = vaccineRules[record.type];
+                if (rule.next && rule.next.length > 0) {
+                    rule.next.forEach(nextType => {
+                        // 检查下一针是否已被替代或已经接种
+                        if (!replacedVaccines.has(nextType) && !latestRecords[nextType]) {
+                            const nextRule = vaccineRules[nextType];
+                            const recommendation = calculateNextVaccine(record, nextRule, nextType);
+                            if (recommendation) {
+                                recommendations.push(recommendation);
+                            }
+                        }
+                    });
+                }
+            });
+
+            // 检查是否有需要按年龄接种的疫苗（排除已被替代的）
+            const birthDate = getBirthDate();
+            if (birthDate) {
+                checkAgeBasedVaccines(birthDate, recommendations, replacedVaccines);
+            }
+
+            displayRecommendations(recommendations);
+        }
+
+        // 计算下一针疫苗日期
+        function calculateNextVaccine(record, nextRule, nextType) {
+            const recordDate = new Date(record.date);
+            let recommendedDate = new Date(recordDate);
+
+            // 如果有最小间隔要求
+            if (nextRule.minInterval) {
+                recommendedDate.setDate(recommendedDate.getDate() + nextRule.minInterval);
+            }
+
+            // 如果有年龄要求
+            if (nextRule.minAge) {
+                const birthDate = getBirthDate();
+                if (birthDate) {
+                    const ageDate = calculateAgeDate(birthDate, nextRule.minAge, nextRule.ageUnit);
+                    if (ageDate > recommendedDate) {
+                        recommendedDate = ageDate;
+                    }
+                }
+            }
+
+            // 调整为下一个周二
+            recommendedDate = findNextTuesday(recommendedDate);
+
+            // 确保间隔大于28天
+            const daysDiff = Math.floor((recommendedDate - recordDate) / (1000 * 60 * 60 * 24));
+            if (daysDiff <= 28) {
+                // 找下一个周二
+                recommendedDate = findNextTuesday(new Date(recommendedDate.getTime() + 7 * 24 * 60 * 60 * 1000));
+            }
+
+            return {
+                type: nextType,
+                name: nextRule.name,
+                category: nextRule.category,
+                date: recommendedDate,
+                reason: generateReason(record, nextRule, daysDiff)
+            };
+        }
+
+        // 检查基于年龄的疫苗
+        function checkAgeBasedVaccines(birthDate, recommendations, replacedVaccines) {
+            const now = new Date();
+            const ageInMonths = getAgeInMonths(birthDate, now);
+            const ageInWeeks = Math.floor((now - birthDate) / (1000 * 60 * 60 * 24 * 7));
+
+            // 检查所有需要按年龄接种的疫苗
+            Object.keys(vaccineRules).forEach(vaccineType => {
+                const rule = vaccineRules[vaccineType];
+                
+                // 跳过已被替代的疫苗
+                if (replacedVaccines && replacedVaccines.has(vaccineType)) {
+                    return;
+                }
+                
+                // 检查是否已接种
+                const alreadyRecorded = vaccineRecords.some(r => r.type === vaccineType);
+                if (alreadyRecorded) {
+                    return;
+                }
+                
+                // 检查年龄要求
+                if (rule.minAge !== null && rule.minAge !== undefined) {
+                    let ageMet = false;
+                    if (rule.ageUnit === 'months') {
+                        ageMet = ageInMonths >= rule.minAge;
+                    } else if (rule.ageUnit === 'weeks') {
+                        ageMet = ageInWeeks >= rule.minAge;
+                    } else if (rule.ageUnit === 'days') {
+                        const ageInDays = Math.floor((now - birthDate) / (1000 * 60 * 60 * 24));
+                        ageMet = ageInDays >= rule.minAge;
+                    }
+                    
+                    if (ageMet) {
+                        // 检查是否有最大年龄限制
+                        let maxAgeMet = true;
+                        if (rule.maxAge !== null && rule.maxAge !== undefined) {
+                            if (rule.ageUnit === 'months') {
+                                maxAgeMet = ageInMonths <= rule.maxAge;
+                            } else if (rule.ageUnit === 'weeks') {
+                                maxAgeMet = ageInWeeks <= rule.maxAge;
+                            }
+                        }
+                        
+                        if (maxAgeMet) {
+                            const recommendedDate = findNextTuesday(now);
+                            const ageUnitText = rule.ageUnit === 'months' ? '月龄' : 
+                                               rule.ageUnit === 'weeks' ? '周龄' : '天';
+                            recommendations.push({
+                                type: vaccineType,
+                                name: rule.name,
+                                category: rule.category,
+                                date: recommendedDate,
+                                reason: `已达到${rule.minAge}${ageUnitText}，建议尽快接种${rule.category === '一类苗' ? '（免费）' : '（自费）'}`
+                            });
+                        }
+                    }
+                }
+            });
+        }
+
+        // 计算年龄日期
+        function calculateAgeDate(birthDate, age, unit) {
+            const date = new Date(birthDate);
+            if (unit === 'months') {
+                date.setMonth(date.getMonth() + age);
+            } else if (unit === 'weeks') {
+                date.setDate(date.getDate() + age * 7);
+            }
+            return date;
+        }
+
+        // 获取月龄
+        function getAgeInMonths(birthDate, currentDate) {
+            const years = currentDate.getFullYear() - birthDate.getFullYear();
+            const months = currentDate.getMonth() - birthDate.getMonth();
+            return years * 12 + months;
+        }
+
+        // 获取出生日期
+        function getBirthDate() {
+            const savedBirthDate = localStorage.getItem('birthDate');
+            if (savedBirthDate) {
+                return new Date(savedBirthDate);
+            }
+            // 如果没有设置出生日期，尝试从第一条记录推算（假设是2月龄）
+            if (vaccineRecords.length > 0) {
+                const firstRecord = vaccineRecords[0];
+                const firstDate = new Date(firstRecord.date);
+                const birthDate = new Date(firstDate);
+                birthDate.setMonth(birthDate.getMonth() - 2);
+                return birthDate;
+            }
+            return null;
+        }
+
+        // 找到下一个周二
+        function findNextTuesday(date) {
+            const day = date.getDay();
+            let daysToAdd = 0;
+            
+            if (day === 2) {
+                // 已经是周二，检查是否需要加7天（如果间隔不足）
+                return date;
+            } else if (day === 0) {
+                daysToAdd = 2; // 周日 -> 周二
+            } else if (day === 1) {
+                daysToAdd = 1; // 周一 -> 周二
+            } else {
+                daysToAdd = 9 - day; // 周三到周六 -> 下周二
+            }
+            
+            const nextTuesday = new Date(date);
+            nextTuesday.setDate(nextTuesday.getDate() + daysToAdd);
+            return nextTuesday;
+        }
+
+        // 生成推荐理由
+        function generateReason(record, nextRule, daysDiff) {
+            let reason = `距离${record.name}已${daysDiff}天`;
+            if (nextRule.minInterval) {
+                reason += `，满足最小间隔${nextRule.minInterval}天要求`;
+            }
+            if (nextRule.minAge) {
+                reason += `，且已达到${nextRule.minAge}${nextRule.ageUnit === 'months' ? '月龄' : '周龄'}`;
+            }
+            return reason;
+        }
+
+        // 显示推荐结果
+        function displayRecommendations(recommendations) {
+            const container = document.getElementById('recommendations');
+            const section = document.getElementById('recommendationSection');
+
+            if (recommendations.length === 0) {
+                section.style.display = 'none';
+                currentRecommendations = [];
+                return;
+            }
+
+            // 保存推荐数据用于导出
+            currentRecommendations = recommendations.map(rec => ({
+                name: rec.name,
+                date: rec.date.toISOString().split('T')[0], // 保存为 YYYY-MM-DD 格式
+                reason: rec.reason
+            }));
+
+            section.style.display = 'block';
+            container.innerHTML = recommendations.map(rec => {
+                const categoryBadge = rec.category === '一类苗' 
+                    ? '<span style="background: #4caf50; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 10px;">一类苗（免费）</span>'
+                    : '<span style="background: #ff9800; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 10px;">二类苗（自费）</span>';
+                
+                return `
+                <div class="recommendation-item">
+                    <strong>${rec.name}${categoryBadge}</strong>
+                    <div class="date-badge">📅 推荐日期：${formatDate(rec.date.toISOString().split('T')[0])}</div>
+                    <div style="margin-top: 8px; font-size: 0.9em; opacity: 0.9;">${rec.reason}</div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        // 格式化日期
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('zh-CN', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long'
+            });
+        }
+
+        // 导出到日历
+        function exportToCalendar() {
+            // 直接从保存的推荐数据中获取，而不是从DOM解析
+            if (currentRecommendations.length === 0) {
+                alert('没有可导出的推荐！请先添加疫苗接种记录以生成推荐。');
+                return;
+            }
+
+            const recommendations = currentRecommendations;
+
+            // 生成ICS文件
+            let icsContent = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Vaccine Recommender//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+`;
+
+            recommendations.forEach((rec, index) => {
+                const date = rec.date.replace(/-/g, '');
+                const uid = `vaccine-${Date.now()}-${index}-${Math.random().toString(36).substr(2, 9)}@recommender`;
+                const dtstamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                
+                icsContent += `BEGIN:VEVENT
+UID:${uid}
+DTSTAMP:${dtstamp}
+DTSTART:${date}T090000
+DTEND:${date}T100000
+SUMMARY:${rec.name}
+DESCRIPTION:疫苗智能推荐系统推荐
+LOCATION:社区健康服务中心
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:提醒
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+`;
+            });
+
+            icsContent += `END:VCALENDAR`;
+
+            // 创建blob
+            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+            const blobUrl = URL.createObjectURL(blob);
+            
+            // 方法1: 尝试用window.open打开（某些浏览器可能会触发系统应用）
+            try {
+                const newWindow = window.open(blobUrl, '_blank');
+                // 如果成功打开新窗口，等待一下看看是否触发系统应用
+                if (newWindow) {
+                    setTimeout(() => {
+                        // 如果新窗口还在，说明可能没有触发系统应用，关闭它
+                        if (!newWindow.closed) {
+                            newWindow.close();
+                        }
+                    }, 500);
+                }
+            } catch (e) {
+                console.log('window.open失败:', e);
+            }
+            
+            // 方法2: 创建data URL并尝试打开
+            const dataUrl = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsContent);
+            const openLink = document.createElement('a');
+            openLink.href = dataUrl;
+            // 不设置download属性，让浏览器决定是打开还是下载
+            openLink.style.display = 'none';
+            document.body.appendChild(openLink);
+            
+            // 延迟一点再点击，给window.open一些时间
+            setTimeout(() => {
+                try {
+                    openLink.click();
+                } catch (e) {
+                    console.log('链接点击失败:', e);
+                }
+            }, 100);
+            
+            // 方法3: 下载文件
+            const downloadLink = document.createElement('a');
+            downloadLink.href = blobUrl;
+            downloadLink.download = 'vaccine_recommendations.ics';
+            downloadLink.style.display = 'none';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            
+            // 在Mac上尝试自动打开文件
+            if (navigator.platform === 'MacIntel' || navigator.platform === 'MacPPC' || navigator.platform === 'Mac68K') {
+                // 等待文件下载完成
+                setTimeout(() => {
+                    tryOpenDownloadedFile();
+                }, 1000);
+            }
+            
+            // 显示通知
+            setTimeout(() => {
+                if (navigator.platform === 'MacIntel' || navigator.platform === 'MacPPC' || navigator.platform === 'Mac68K') {
+                    showNotificationWithOpenButton('✅ 日历文件已下载！', 
+                        '正在尝试自动打开文件...',
+                        () => tryOpenDownloadedFile());
+                } else {
+                    showNotificationWithLink('✅ 日历文件已生成！', 
+                        '点击下方按钮打开文件：',
+                        dataUrl);
+                }
+            }, 500);
+            
+            // 清理
+            setTimeout(() => {
+                document.body.removeChild(openLink);
+                URL.revokeObjectURL(blobUrl);
+            }, 5000);
+        }
+        
+        // 尝试打开已下载的文件（Mac）
+        function tryOpenDownloadedFile() {
+            // 方法1: 尝试调用本地服务器（如果运行了open_ics_server.js）
+            fetch('http://localhost:3001/open-ics')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('✅ 成功！日历应用应该已经打开并导入了事件。');
+                    } else {
+                        // 如果服务器没有运行或文件不存在，显示备用提示
+                        showNotificationWithOpenFolder();
+                    }
+                })
+                .catch(error => {
+                    // 服务器未运行，显示备用方案
+                    console.log('本地服务器未运行，使用备用方案');
+                    showNotificationWithOpenFolder();
+                });
+        }
+        
+        // 显示打开文件夹的提示
+        function showNotificationWithOpenFolder() {
+            showNotificationWithAction(
+                '📁 文件已下载到下载文件夹',
+                '请按照以下步骤操作：\n1. 按 Command+Option+L 打开下载文件夹\n2. 双击 "vaccine_recommendations.ics" 文件\n\n或者点击下方按钮查看自动打开方法：',
+                () => {
+                    showAutoOpenInstructions();
+                }
+            );
+        }
+        
+        // 显示自动打开的说明
+        function showAutoOpenInstructions() {
+            const instructions = `
+                <div style="background: white; padding: 30px; border-radius: 10px; max-width: 600px; margin: 20px auto; box-shadow: 0 5px 20px rgba(0,0,0,0.2);">
+                    <h2 style="color: #667eea; margin-bottom: 20px;">🚀 自动打开文件的方法</h2>
+                    <p style="margin-bottom: 15px; line-height: 1.6;">
+                        <strong>方法1：使用本地服务器（推荐）</strong><br>
+                        1. 打开终端（Terminal）<br>
+                        2. 运行以下命令：<br>
+                        <code style="background: #f5f5f5; padding: 5px 10px; border-radius: 5px; display: block; margin: 10px 0; font-family: monospace;">
+                            cd /Users/fanwu/Ceremony<br>
+                            node open_ics_server.js
+                        </code>
+                        <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                            或者直接运行：<br>
+                            <code style="background: #f5f5f5; padding: 5px 10px; border-radius: 5px;">./start_server.sh</code>
+                        </p>
+                        3. 保持终端窗口打开，然后重新点击"导出到日历"按钮
+                    </p>
+                    <p style="margin-bottom: 15px; line-height: 1.6;">
+                        <strong>方法2：手动打开</strong><br>
+                        按 <kbd style="background: #f0f0f0; padding: 3px 8px; border-radius: 3px;">Command+Option+L</kbd> 打开下载文件夹，<br>
+                        然后双击 "vaccine_recommendations.ics" 文件
+                    </p>
+                    <button onclick="this.parentElement.parentElement.remove()" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                        知道了
+                    </button>
+                </div>
+            `;
+            
+            const overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 10001;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            `;
+            overlay.innerHTML = instructions;
+            overlay.onclick = (e) => {
+                if (e.target === overlay) {
+                    overlay.remove();
+                }
+            };
+            document.body.appendChild(overlay);
+        }
+        
+        // 显示带链接的通知
+        function showNotificationWithLink(title, message, fileUrl) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+                z-index: 10000;
+                max-width: 400px;
+                animation: slideIn 0.3s ease-out;
+            `;
+            
+            notification.innerHTML = `
+                <div style="font-weight: bold; margin-bottom: 10px; font-size: 1.1em;">${title}</div>
+                <div style="margin-bottom: 15px; opacity: 0.9;">${message}</div>
+                <a href="${fileUrl}" 
+                   style="display: inline-block; background: rgba(255,255,255,0.3); color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold; transition: background 0.3s;"
+                   onmouseover="this.style.background='rgba(255,255,255,0.5)'"
+                   onmouseout="this.style.background='rgba(255,255,255,0.3)'">
+                    📅 打开日历文件
+                </a>
+            `;
+            
+            addNotificationStyles();
+            document.body.appendChild(notification);
+            
+            // 10秒后自动消失
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 10000);
+        }
+        
+        // 显示带操作按钮的通知
+        function showNotificationWithAction(title, message, actionCallback) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+                z-index: 10000;
+                max-width: 400px;
+                animation: slideIn 0.3s ease-out;
+            `;
+            
+            notification.innerHTML = `
+                <div style="font-weight: bold; margin-bottom: 10px; font-size: 1.1em;">${title}</div>
+                <div style="margin-bottom: 15px; opacity: 0.9; white-space: pre-line;">${message}</div>
+                <button onclick="this.parentElement.querySelector('.action-btn').click()" 
+                        style="display: inline-block; background: rgba(255,255,255,0.3); color: white; padding: 10px 20px; border-radius: 5px; border: none; text-decoration: none; font-weight: bold; cursor: pointer; transition: background 0.3s; margin-right: 10px;"
+                        onmouseover="this.style.background='rgba(255,255,255,0.5)'"
+                        onmouseout="this.style.background='rgba(255,255,255,0.3)'">
+                    📂 查看方法
+                </button>
+                <button class="action-btn" onclick="actionCallback()" style="display: none;"></button>
+            `;
+            
+            // 绑定action callback
+            const actionBtn = notification.querySelector('.action-btn');
+            actionBtn.onclick = actionCallback;
+            
+            addNotificationStyles();
+            document.body.appendChild(notification);
+            
+            // 15秒后自动消失
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 15000);
+        }
+        
+        // 显示通知（替代alert，更友好）
+        function showNotification(message) {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+                z-index: 10000;
+                max-width: 400px;
+                white-space: pre-line;
+                animation: slideIn 0.3s ease-out;
+            `;
+            notification.textContent = message;
+            
+            addNotificationStyles();
+            document.body.appendChild(notification);
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+        
+        // 添加通知动画样式
+        function addNotificationStyles() {
+            if (!document.getElementById('notification-style')) {
+                const style = document.createElement('style');
+                style.id = 'notification-style';
+                style.textContent = `
+                    @keyframes slideIn {
+                        from {
+                            transform: translateX(400px);
+                            opacity: 0;
+                        }
+                        to {
+                            transform: translateX(0);
+                            opacity: 1;
+                        }
+                    }
+                    @keyframes slideOut {
+                        from {
+                            transform: translateX(0);
+                            opacity: 1;
+                        }
+                        to {
+                            transform: translateX(400px);
+                            opacity: 0;
+                        }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+
+        // 生成完整疫苗接种计划
+        function updateVaccinePlan() {
+            const planType = document.querySelector('input[name="planType"]:checked').value;
+            const birthDate = getBirthDate();
+            
+            if (!birthDate) {
+                document.getElementById('vaccinePlan').innerHTML = `
+                    <div class="empty-state">
+                        请先填写宝宝的出生日期，以便生成完整的疫苗接种计划
+                    </div>
+                `;
+                currentVaccinePlan = [];
+                return;
+            }
+            
+            // 生成计划（根据类型）
+            let plan = [];
+            if (planType === 'type1') {
+                plan = generateType1Plan(birthDate);
+            } else {
+                plan = generateType2Plan(birthDate);
+            }
+            
+            // 标记已接种的疫苗
+            plan = markCompletedVaccines(plan);
+            
+            // 保存当前计划用于导出
+            currentVaccinePlan = plan;
+            
+            // 显示计划
+            displayVaccinePlan(plan);
+        }
+        
+        // 生成类型一计划（一类苗为主）
+        function generateType1Plan(birthDate) {
+            const plan = [];
+            const today = new Date();
+            
+            // 按顺序添加一类苗
+            const type1Vaccines = [
+                { type: 'hepatitis_b_1', ageOffset: 0, unit: 'days' },
+                { type: 'bcg', ageOffset: 0, unit: 'days' },
+                { type: 'hepatitis_b_2', ageOffset: 1, unit: 'months' },
+                { type: 'ipv_1', ageOffset: 2, unit: 'months' },
+                { type: 'dtap_1', ageOffset: 3, unit: 'months' },
+                { type: 'ipv_2', ageOffset: 3, unit: 'months' },
+                { type: 'dtap_2', ageOffset: 4, unit: 'months' },
+                { type: 'bopv_1', ageOffset: 4, unit: 'months' },
+                { type: 'dtap_3', ageOffset: 5, unit: 'months' },
+                { type: 'hepatitis_b_3', ageOffset: 6, unit: 'months' },
+                { type: 'mmr_1', ageOffset: 8, unit: 'months' },
+                { type: 'je_1', ageOffset: 8, unit: 'months' },
+                { type: 'men_a_1', ageOffset: 6, unit: 'months' },
+                { type: 'men_a_2', ageOffset: 9, unit: 'months' },
+                { type: 'hepa', ageOffset: 18, unit: 'months' },
+                { type: 'dtap_booster', ageOffset: 18, unit: 'months' },
+                { type: 'mmr_2', ageOffset: 18, unit: 'months' },
+                { type: 'je_2', ageOffset: 24, unit: 'months' },
+                { type: 'men_ac_1', ageOffset: 36, unit: 'months' },
+                { type: 'bopv_2', ageOffset: 48, unit: 'months' },
+                { type: 'dt_6y', ageOffset: 72, unit: 'months' },
+                { type: 'men_ac_2', ageOffset: 72, unit: 'months' }
+            ];
+            
+            // 添加推荐的二类苗
+            const recommendedType2 = [
+                { type: 'pneumococcal_1', ageOffset: 2, unit: 'months' },
+                { type: 'pneumococcal_2', ageOffset: 4, unit: 'months' },
+                { type: 'pneumococcal_3', ageOffset: 6, unit: 'months' },
+                { type: 'pneumococcal_booster', ageOffset: 12, unit: 'months' },
+                { type: 'rotavirus_1', ageOffset: 2, unit: 'months' },
+                { type: 'rotavirus_2', ageOffset: 4, unit: 'months' },
+                { type: 'rotavirus_3', ageOffset: 6, unit: 'months' },
+                { type: 'ev71_1', ageOffset: 6, unit: 'months' },
+                { type: 'ev71_2', ageOffset: 7, unit: 'months' },
+                { type: 'varicella_1', ageOffset: 12, unit: 'months' },
+                { type: 'varicella_2', ageOffset: 48, unit: 'months' }
+            ];
+            
+            const allVaccines = [...type1Vaccines, ...recommendedType2];
+            
+            allVaccines.forEach(item => {
+                const rule = vaccineRules[item.type];
+                if (!rule) return;
+                
+                const scheduleDate = calculateScheduleDate(birthDate, item.ageOffset, item.unit);
+                const nextTuesday = findNextTuesday(scheduleDate);
+                
+                plan.push({
+                    type: item.type,
+                    name: rule.name,
+                    category: rule.category,
+                    date: nextTuesday,
+                    status: 'pending'
+                });
+            });
+            
+            // 按日期排序
+            plan.sort((a, b) => a.date - b.date);
+            
+            return plan;
+        }
+        
+        // 生成类型二计划（二类苗为主）
+        function generateType2Plan(birthDate) {
+            const plan = [];
+            
+            // 使用五联疫苗替代基础免疫
+            const vaccines = [
+                { type: 'hepatitis_b_1', ageOffset: 0, unit: 'days' },
+                { type: 'bcg', ageOffset: 0, unit: 'days' },
+                { type: 'hepatitis_b_2', ageOffset: 1, unit: 'months' },
+                { type: 'pentavalent_1', ageOffset: 2, unit: 'months' }, // 五联
+                { type: 'pentavalent_2', ageOffset: 3, unit: 'months' },
+                { type: 'pentavalent_3', ageOffset: 4, unit: 'months' },
+                { type: 'hepatitis_b_3', ageOffset: 6, unit: 'months' },
+                { type: 'mmr_1', ageOffset: 8, unit: 'months' },
+                { type: 'je_1', ageOffset: 8, unit: 'months' },
+                { type: 'men_a_1', ageOffset: 6, unit: 'months' },
+                { type: 'men_a_2', ageOffset: 9, unit: 'months' },
+                { type: 'hepa', ageOffset: 18, unit: 'months' },
+                { type: 'pentavalent_booster', ageOffset: 18, unit: 'months' },
+                { type: 'mmr_2', ageOffset: 18, unit: 'months' },
+                { type: 'je_2', ageOffset: 24, unit: 'months' },
+                { type: 'men_ac_1', ageOffset: 36, unit: 'months' },
+                { type: 'bopv_2', ageOffset: 48, unit: 'months' },
+                { type: 'dt_6y', ageOffset: 72, unit: 'months' },
+                { type: 'men_ac_2', ageOffset: 72, unit: 'months' },
+                // 二类苗
+                { type: 'pneumococcal_1', ageOffset: 2, unit: 'months' },
+                { type: 'pneumococcal_2', ageOffset: 4, unit: 'months' },
+                { type: 'pneumococcal_3', ageOffset: 6, unit: 'months' },
+                { type: 'pneumococcal_booster', ageOffset: 12, unit: 'months' },
+                { type: 'rotavirus_1', ageOffset: 2, unit: 'months' },
+                { type: 'rotavirus_2', ageOffset: 4, unit: 'months' },
+                { type: 'rotavirus_3', ageOffset: 6, unit: 'months' },
+                { type: 'ev71_1', ageOffset: 6, unit: 'months' },
+                { type: 'ev71_2', ageOffset: 7, unit: 'months' },
+                { type: 'varicella_1', ageOffset: 12, unit: 'months' },
+                { type: 'varicella_2', ageOffset: 48, unit: 'months' }
+            ];
+            
+            vaccines.forEach(item => {
+                const rule = vaccineRules[item.type];
+                if (!rule) return;
+                
+                const scheduleDate = calculateScheduleDate(birthDate, item.ageOffset, item.unit);
+                const nextTuesday = findNextTuesday(scheduleDate);
+                
+                plan.push({
+                    type: item.type,
+                    name: rule.name,
+                    category: rule.category,
+                    date: nextTuesday,
+                    status: 'pending'
+                });
+            });
+            
+            // 按日期排序
+            plan.sort((a, b) => a.date - b.date);
+            
+            return plan;
+        }
+        
+        // 计算预定日期
+        function calculateScheduleDate(birthDate, offset, unit) {
+            const date = new Date(birthDate);
+            if (unit === 'months') {
+                date.setMonth(date.getMonth() + offset);
+            } else if (unit === 'days') {
+                date.setDate(date.getDate() + offset);
+            } else if (unit === 'weeks') {
+                date.setDate(date.getDate() + offset * 7);
+            }
+            return date;
+        }
+        
+        // 标记已完成的疫苗
+        function markCompletedVaccines(plan) {
+            const replacedVaccines = new Set();
+            
+            // 找出所有被替代的疫苗
+            vaccineRecords.forEach(record => {
+                const rule = vaccineRules[record.type];
+                if (rule.replaces) {
+                    rule.replaces.forEach(replacedType => {
+                        replacedVaccines.add(replacedType);
+                    });
+                }
+            });
+            
+            return plan.map(item => {
+                // 检查是否已接种
+                const completed = vaccineRecords.some(r => r.type === item.type);
+                if (completed) {
+                    const record = vaccineRecords.find(r => r.type === item.type);
+                    return {
+                        ...item,
+                        status: 'completed',
+                        actualDate: record.date
+                    };
+                }
+                
+                // 检查是否被替代
+                if (replacedVaccines.has(item.type)) {
+                    return {
+                        ...item,
+                        status: 'replaced'
+                    };
+                }
+                
+                // 检查是否过期
+                const today = new Date();
+                if (item.date < today) {
+                    return {
+                        ...item,
+                        status: 'overdue'
+                    };
+                }
+                
+                return item;
+            });
+        }
+        
+        // 显示疫苗计划
+        function displayVaccinePlan(plan) {
+            const container = document.getElementById('vaccinePlan');
+            
+            if (plan.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无计划</div>';
+                return;
+            }
+            
+            // 分组显示：已完成、待接种（过期）、待接种（未来）
+            const completed = plan.filter(p => p.status === 'completed' || p.status === 'replaced');
+            const overdue = plan.filter(p => p.status === 'overdue');
+            const upcoming = plan.filter(p => p.status === 'pending');
+            
+            let html = '';
+            
+            // 已完成
+            if (completed.length > 0) {
+                html += '<div style="margin-bottom: 30px;">';
+                html += '<h3 style="color: #4caf50; margin-bottom: 15px;">✅ 已完成 (' + completed.length + ')</h3>';
+                html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">';
+                completed.forEach(item => {
+                    const statusBadge = item.status === 'replaced' 
+                        ? '<span style="background: #9c27b0; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em;">已被替代</span>'
+                        : '<span style="background: #4caf50; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em;">已完成</span>';
+                    const categoryBadge = item.category === '一类苗' 
+                        ? '<span style="background: #4caf50; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 5px;">一类</span>'
+                        : '<span style="background: #ff9800; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 5px;">二类</span>';
+                    
+                    html += `
+                        <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; border-left: 4px solid #4caf50;">
+                            <div style="margin-bottom: 8px;">
+                                <strong>${item.name}</strong>
+                                ${categoryBadge}
+                            </div>
+                            <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">
+                                ${item.status === 'completed' ? '实际接种：' + formatDate(item.actualDate) : ''}
+                            </div>
+                            <div>${statusBadge}</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // 待接种（过期）
+            if (overdue.length > 0) {
+                html += '<div style="margin-bottom: 30px;">';
+                html += '<h3 style="color: #f44336; margin-bottom: 15px;">⚠️ 待接种（已过期） (' + overdue.length + ')</h3>';
+                html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">';
+                overdue.forEach(item => {
+                    const categoryBadge = item.category === '一类苗' 
+                        ? '<span style="background: #4caf50; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 5px;">一类</span>'
+                        : '<span style="background: #ff9800; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 5px;">二类</span>';
+                    
+                    html += `
+                        <div style="background: #ffebee; padding: 15px; border-radius: 8px; border-left: 4px solid #f44336;">
+                            <div style="margin-bottom: 8px;">
+                                <strong>${item.name}</strong>
+                                ${categoryBadge}
+                            </div>
+                            <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">
+                                原计划：${formatDate(item.date.toISOString().split('T')[0])}
+                            </div>
+                            <div>
+                                <span style="background: #f44336; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em;">已过期，建议尽快接种</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // 待接种（未来）
+            if (upcoming.length > 0) {
+                html += '<div style="margin-bottom: 30px;">';
+                html += '<h3 style="color: #2196f3; margin-bottom: 15px;">📅 待接种（未来） (' + upcoming.length + ')</h3>';
+                html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">';
+                upcoming.forEach(item => {
+                    const categoryBadge = item.category === '一类苗' 
+                        ? '<span style="background: #4caf50; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 5px;">一类</span>'
+                        : '<span style="background: #ff9800; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em; margin-left: 5px;">二类</span>';
+                    
+                    html += `
+                        <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; border-left: 4px solid #2196f3;">
+                            <div style="margin-bottom: 8px;">
+                                <strong>${item.name}</strong>
+                                ${categoryBadge}
+                            </div>
+                            <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">
+                                计划日期：${formatDate(item.date.toISOString().split('T')[0])}
+                            </div>
+                            <div>
+                                <span style="background: #2196f3; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.85em;">待接种</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        // 导出完整计划到日历
+        function exportPlanToCalendar() {
+            if (currentVaccinePlan.length === 0) {
+                alert('没有可导出的计划！请先生成疫苗接种计划。');
+                return;
+            }
+            
+            // 只导出待接种的疫苗（排除已完成和已被替代的）
+            const pendingVaccines = currentVaccinePlan.filter(p => 
+                p.status === 'pending' || p.status === 'overdue'
+            );
+            
+            if (pendingVaccines.length === 0) {
+                alert('所有疫苗都已完成，无需导出！');
+                return;
+            }
+            
+            // 生成ICS文件
+            let icsContent = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Vaccine Recommender//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+`;
+            
+            pendingVaccines.forEach((vaccine, index) => {
+                const date = vaccine.date.toISOString().split('T')[0].replace(/-/g, '');
+                const uid = `vaccine-plan-${Date.now()}-${index}-${Math.random().toString(36).substr(2, 9)}@recommender`;
+                const dtstamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                
+                icsContent += `BEGIN:VEVENT
+UID:${uid}
+DTSTAMP:${dtstamp}
+DTSTART:${date}T090000
+DTEND:${date}T100000
+SUMMARY:${vaccine.name}${vaccine.status === 'overdue' ? ' (已过期)' : ''}
+DESCRIPTION:${vaccine.category} - 疫苗接种计划
+LOCATION:社区健康服务中心
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:提醒
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+`;
+            });
+            
+            icsContent += `END:VCALENDAR`;
+            
+            // 下载文件
+            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'vaccine_plan.ics';
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showNotification(`✅ 已导出 ${pendingVaccines.length} 个疫苗接种计划到日历文件！`);
+        }
+
+        // 初始化
+        init();
+        
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then((registration) => {
+                        console.log('ServiceWorker registered:', registration);
+                    })
+                    .catch((error) => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
+
